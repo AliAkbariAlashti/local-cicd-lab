@@ -89,6 +89,8 @@ Argus validates `/health`, exact full-SHA `/version`, and embedded `APP_VERSION`
 
 ## GitHub and repository runner
 
+Repository: https://github.com/AliAkbariAlashti/local-cicd-lab. Runner 2.339.1 is installed at `/home/ali/actions-runner-local-cicd-lab`; its archive checksum was verified against GitHub release metadata. During acceptance it was started as a detached user process; its PID is in `runner.pid` and console log in `runner-console.log` in that directory. Registration was performed interactively by the owner.
+
 The repository owner enters registration credentials locally; never paste tokens into chat, project files or Git. Installation stays **outside the repository**.
 
 1. Open the repository → **Settings → Actions → Runners → New self-hosted runner**.
@@ -106,8 +108,8 @@ See `VALIDATION.md` for executed results and remaining blockers; unexecuted chec
 After CI passes, verify the API, Docker, saved state and both registry tags against the current commit:
 
 ```bash
-.venv/bin/python scripts/verify_release.py --sha "$(git rev-parse HEAD)" --message "Hello from version 1"
-# Use --message "Hello from version 2" after the update demo.
+.venv/bin/python scripts/verify_release.py --sha "$(git rev-parse HEAD)" --message "Hello from version 2"
+# The completed update demo leaves the source greeting at version 2.
 .venv/bin/python scripts/verify_outage.py  # requires polling agent logging to .argus/agent.log
 ```
 
@@ -127,7 +129,10 @@ Preserve registry data/state by default:
 # Verify the PID still refers to this project's Argus before sending SIGTERM.
 ps -p "$(cat .argus/agent.pid)" -o pid,args
 kill -TERM "$(cat .argus/agent.pid)"
-# Stop runner with Ctrl-C in its terminal.
+# For the detached acceptance runner, verify its PID/command before stopping it:
+ps -p "$(cat /home/ali/actions-runner-local-cicd-lab/runner.pid)" -o pid,args
+kill -TERM "$(cat /home/ali/actions-runner-local-cicd-lab/runner.pid)"
+# For a foreground runner, use Ctrl-C in its terminal instead.
 # Verify ownership first: expected argus and lab-fastapi-demo.
 docker --context default inspect lab-fastapi-demo --format '{{json .Config.Labels}}'
 docker --context default stop lab-fastapi-demo

@@ -349,16 +349,25 @@ class Agent:
             return False
         if self.stop.is_set():
             return False
+        if retry and state.get("last_failed_digest") == digest:
+            state["last_failed_digest"] = None
         temporary = f"{self.config.container}-candidate-{uuid.uuid4().hex[:12]}"
         state["journal"] = {"phase": "validating", "target": digest,
                             "previous": current["digest"] if current else None,
                             "previous_version": current["version"] if current else None,
                             "temporary": temporary}
         self.store.write(state)
+        LOG.info("pull immutable image %s@%s", self.config.image, digest)
+        try:
+            self.docker.pull(digest)
+        except DeploymentError:
+            # A network/engine error before validation is retryable, not an image rejection.
+            state.update(status="pull_failed", journal=None)
+            self.store.write(state)
+            LOG.error("pull failed; current release retained, will retry after backoff")
+            raise
         switching = False
         try:
-            LOG.info("pull immutable image %s@%s", self.config.image, digest)
-            self.docker.pull(digest)
             version = self.docker.version(digest)
             port = self.docker.start(temporary, digest, version, temporary=True)
             LOG.info("health check candidate on loopback port %s, version=%s", port, version)

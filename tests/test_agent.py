@@ -100,6 +100,23 @@ def test_candidate_health_failure_keeps_current_and_suppresses_retry(rig):
     assert agent.cycle(retry=True)
 
 
+@pytest.mark.parametrize("retry", [False, True])
+def test_transient_pull_failure_is_retried_without_rejecting_image(rig, retry):
+    agent, docker, _, items = rig
+    if retry:
+        state = agent.store.read()
+        state["last_failed_digest"] = B
+        agent.store.write(state)
+    docker.pull.side_effect = [DeploymentError("registry connection refused"), None]
+    with pytest.raises(DeploymentError, match="connection refused"):
+        agent.cycle(retry=retry)
+    state = agent.store.read()
+    assert state["status"] == "pull_failed" and state["journal"] is None
+    assert state["last_failed_digest"] is None and items[agent.config.container]["Id"] == A
+    docker.remove.assert_not_called()
+    assert agent.cycle()
+
+
 def test_post_switch_failure_rolls_back_exact_previous_digest(rig):
     agent, docker, http, items = rig
     http.healthy.side_effect = lambda port, version, *_: port != agent.config.host_port or version != VB

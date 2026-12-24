@@ -7,7 +7,6 @@ existing SHA tags are never overwritten. The healthy candidate is restored on co
 import argparse
 import json
 import logging
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -75,6 +74,8 @@ def main():
             assert final["state"]["last_failed_digest"] == target
             if args.mode == "rollback":
                 assert failed_once and final["state"]["status"] == "rolled_back"
+            else:
+                assert final["container"]["id"] == status["container"]["id"]
             print(json.dumps({"demo": args.mode, "verified": True, "healthy_digest": previous,
                               "rejected_digest": target,
                               "failure_injection": args.mode == "rollback"}, indent=2))
