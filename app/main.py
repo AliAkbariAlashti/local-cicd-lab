@@ -9,7 +9,7 @@ def create_app() -> FastAPI:
 
     @service.get("/")
     def root():
-        return {"message": "Hello from version 1", "version": version}
+        return {"message": "Hello from version 2", "version": version}
 
     @service.get("/health")
     def health():
