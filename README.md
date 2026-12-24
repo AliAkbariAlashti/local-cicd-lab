@@ -103,6 +103,14 @@ After reviewing the diff and approving commits/pushes, push `main`. The pinned c
 
 See `VALIDATION.md` for executed results and remaining blockers; unexecuted checks are not passes.
 
+After CI passes, verify the API, Docker, saved state and both registry tags against the current commit:
+
+```bash
+.venv/bin/python scripts/verify_release.py --sha "$(git rev-parse HEAD)" --message "Hello from version 1"
+# Use --message "Hello from version 2" after the update demo.
+.venv/bin/python scripts/verify_outage.py  # requires polling agent logging to .argus/agent.log
+```
+
 - Release 1: push `main`; wait for successful Actions and polling deployment. `/version` must equal full commit SHA.
 - Release 2: change the greeting and its test expectation to `Hello from version 2`; review, commit, push, then observe the new SHA and message without manually starting an app container.
 - No-op: record container ID/start time, wait at least two polling intervals, compare both.
