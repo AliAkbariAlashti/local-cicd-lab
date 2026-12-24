@@ -1,0 +1,44 @@
+name: Test, build and publish
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: local-cicd-lab-publish-main
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Linux, X64, local-cicd-lab]
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      DOCKER_CONTEXT: default
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1, verified via GitHub API
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Select installed Python 3.12
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          LAB_PYTHON="$(uv python find --no-python-downloads 3.12)"
+          "$LAB_PYTHON" --version
+          echo "LAB_PYTHON=$LAB_PYTHON" >> "$GITHUB_ENV"
+      - name: Run application and Argus tests
+        run: |
+          set -euo pipefail
+          "$LAB_PYTHON" -m venv .venv-ci
+          .venv-ci/bin/python -m pip install --require-hashes -r requirements-dev.txt
+          .venv-ci/bin/python -m pytest -q
+      - name: Validate, build, publish SHA and promote current main
+        run: .venv-ci/bin/python scripts/ci_publish.py

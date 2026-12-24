@@ -1,0 +1,18 @@
+.venv*/
+.argus/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+.env
+*.log
+*.pid
+.coverage
+htmlcov/
+# Install runners outside this repository; these are defense in depth.
+actions-runner*/
+_work/
+_diag/
+.runner
+.credentials*
+.env.*
+!.env.example
