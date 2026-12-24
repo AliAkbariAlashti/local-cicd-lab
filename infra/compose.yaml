@@ -9,5 +9,6 @@ services:
       - registry-data:/var/lib/registry
     environment:
       OTEL_TRACES_EXPORTER: none
+      REGISTRY_LOG_LEVEL: info
 volumes:
   registry-data:

@@ -8,6 +8,7 @@ The original specification requests a private repository. The owner explicitly r
 
 - Working Docker Engine (tested 29.5.3), Compose (tested v5.1.4), Git, curl, uv and outbound GitHub/PyPI/Docker Hub connectivity.
 - Python 3.12.13 installed with the owner's approval using `uv python install 3.12`.
+- Container Python is pinned at 3.12.14; host Python is 3.12.13.
 - Runtime: FastAPI 0.168.4, Uvicorn 0.58.0. Tests: pytest 9.2.0, httpx 0.29.0. All transitive packages and hashes are pinned in `requirements*.txt`; direct inputs are `requirements*.in`.
 - Python and registry images are pinned by tested manifest digest in Dockerfile/Compose. Checkout v4.3.1 is pinned to its GitHub-verified commit.
 - Host ports 127.0.0.1:5000 and :8000 must be free. Existing `bnpl-api.service` and `bnpl-mlflow.service` were stopped with approval; see restoration below. No Docker daemon or TLS configuration changes are required on this machine.

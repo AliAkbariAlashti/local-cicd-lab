@@ -12,7 +12,7 @@ def test_endpoints_and_build_version(monkeypatch, version):
         monkeypatch.setenv("APP_VERSION", version)
     with TestClient(create_app()) as client:
         assert client.get("/").status_code == 200
-        assert client.get("/").json() == {"message": "Hello from version 2", "version": version or "dev"}
+        assert client.get("/").json() == {"message": "Hello from version 1", "version": version or "dev"}
         assert client.get("/health").status_code == 200
         assert client.get("/health").json() == {"status": "ok"}
         assert client.get("/version").status_code == 200

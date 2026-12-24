@@ -232,6 +232,8 @@ class Agent:
     def free_port(self):
         try:
             with socket.socket() as sock:
+                # Ignore TIME_WAIT left by our old listener, but still refuse a live listener.
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
                 sock.bind(("127.0.0.1", self.config.host_port))
         except OSError as exc:
             raise DeploymentError(f"unmanaged port conflict on {self.config.host_port}") from exc
@@ -259,8 +261,11 @@ class Agent:
 
     def restore(self, digest, version=None):
         self.free_port()
-        self.docker.pull(digest)
-        embedded = self.docker.version(digest)
+        try:
+            embedded = self.docker.version(digest)
+        except DeploymentError:
+            self.docker.pull(digest)
+            embedded = self.docker.version(digest)
         if version and embedded != version:
             raise DeploymentError("rollback image version disagrees with journal")
         self.docker.start(self.config.container, digest, embedded)

@@ -1,4 +1,5 @@
 import json
+import socket
 import subprocess
 import threading
 from dataclasses import replace
@@ -108,6 +109,8 @@ def test_post_switch_failure_rolls_back_exact_previous_digest(rig):
     state = agent.store.read()
     assert state["status"] == "rolled_back" and state["last_failed_digest"] == B
     assert state["active_digest"] == A and state["journal"] is None
+    # Known-good local images remain usable even if the registry fails during switchover.
+    docker.pull.assert_called_once_with(B)
 
 
 def test_initial_post_switch_failure_leaves_no_bad_container(rig):
@@ -295,3 +298,26 @@ def test_once_failure_exit_status(monkeypatch):
     monkeypatch.setattr(Agent, "cycle", lambda *_args, **_kwargs: False)
     monkeypatch.setattr(Store, "lock", Mock(return_value=__import__('contextlib').nullcontext()))
     assert __main__.main(["--once"]) == 1
+
+
+def test_port_check_rejects_live_listener():
+    with socket.socket() as server:
+        server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        server.bind(("127.0.0.1", 0))
+        server.listen(1)
+        agent = Agent(Config(host_port=server.getsockname()[1]))
+        with pytest.raises(DeploymentError, match="port conflict"):
+            agent.free_port()
+
+
+def test_port_check_allows_time_wait_after_previous_listener():
+    with socket.socket() as server:
+        server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        server.bind(("127.0.0.1", 0))
+        port = server.getsockname()[1]
+        server.listen(1)
+        with socket.create_connection(("127.0.0.1", port), timeout=1) as client:
+            connection, _ = server.accept()
+            connection.close()  # Server actively closes, leaving its port in TIME_WAIT.
+            assert client.recv(1) == b""
+    Agent(Config(host_port=port)).free_port()
